@@ -1,9 +1,6 @@
 #ifndef ASM_H
 #define ASM_H
-/**
-*   @file
-*   @brief Файл содержит в себе прототипы функций для процессорного ассемблера.
-*/
+
 #include "../libs/text_lib/texlib.h"
 #include <stdio.h>
 
