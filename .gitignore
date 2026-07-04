@@ -1,0 +1,11 @@
+acc
+exec
+disacc
+*.mc
+*.lst
+*.log
+*.o
+build/
+docs/html/
+docs/latex/
+output.asm

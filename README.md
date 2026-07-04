@@ -1,118 +1,147 @@
-# Processor emulator
+# Stack-based processor emulator
 
 ## Description
 
-Given program main purpose is to emulate computer processor.
+This project is a stack-based virtual CPU. It has its own assembly language,
+assembler, binary executable format, CPU emulator and disassembler. There is
+also a simple VRAM model which can print ASCII pictures to the terminal.
 
-It includes three main parts:
+Small factorial example:
 
-1. Assembler, which compiles *.asm [assembler] file to *.mc [machine commands] file.
-2. CPU, which executes *.mc file
-3. Disassembler, which decompiles *.mc file back to *.asm file.
+```asm
+factorial:
+    push ax
+    push 1
+    jbe basic_case
 
-## Getting started
+    push ax
+    push bx
+    mul                   	
+    pop bx
 
-**First of all, clone this repo to your local PC with:**
+    push ax
+    push 1
+    sub
+    pop ax
 
-`git clone https://github.com/DKay7/MIPTREP.git /your/local/directory/`
+    call factorial       
+    ret             
+    
+    basic_case:
+        ret
+```
 
----
+More examples can be found in `examples/factorial/`, `examples/square_solver/`
+and `examples/vram/`.
 
-**Go to project's directory and make executable files through run**
+## What is inside
 
-`make`
+- `acc` - assembler, compiles `.asm` files to `.mc` machine-code files
+- `exec` - CPU emulator, executes `.mc` files
+- `disacc` - disassembler, converts `.mc` files back to `.asm`
+- custom stack-based assembly language
+- stack, registers, RAM and V-RAM
+- image-to-VRAM generator script
+- command/register definitions in `defines_and_setups/`
 
----
+Pipeline:
 
-**To compile any \*.asm file you want, run the following command:**
+```text
+asm source -> assembler -> machine code -> CPU emulator
+                          \
+                           \-> disassembler -> asm source
+```
 
-`./acc path_to_asm_file.asm [path_to_output_file.mc] [path_to_listig_file.lst]` 
+## Build
 
-*Note:* args in "[" "]" are optional.
+Clone the repo and run `make`:
 
----
+```bash
+git clone https://github.com/DKay7/stack-cpu-emulator.git
+cd stack-cpu-emulator
+make
+```
 
-**To execute comiled programm, run:**
+This builds three executables: `acc`, `exec` and `disacc`.
 
-`./exec path_to_file.mc`
+## Run examples
 
----
+Compile an assembly file:
 
-**To decompile programm, run:**
+```bash
+./acc ./examples/square_solver/square_solver.asm ./examples/square_solver/square_solver.mc ./examples/square_solver/square_solver.lst
+```
 
-`./disasm path_to_file.mc path_to_output_file.asm`
+Run it:
 
----
+```bash
+./exec ./examples/square_solver/square_solver.mc
+```
 
-For example: 
-To compile square_solver example run:
+Disassemble it back:
 
-`./acc /examples/square_solver/square_solver.asm`
+```bash
+./disacc ./examples/square_solver/square_solver.mc output.asm
+```
 
-Then, to execute it, run:
+Generated `.mc`, `.lst` and `output.asm` files are ignored by git.
 
-`./exec /examples/square_solver/square_solver.mc`
+## Image to VRAM
 
-Also, you can simply decompile it by running:
+There is a small script which converts an image to an assembly program that
+prints it through the emulator's VRAM:
 
-`./disasm /examples/square_solver/square_solver.mc`
+```bash
+python3 ./examples/vram/ascii_generator.py
+```
 
----
+Enter the path to an image and target width in ASCII symbols. Width around 150
+usually works fine for most pictures. The script creates a `.asm` file which can
+then be assembled and executed like other examples.
 
-**Also, there is img-to-videoram translator. You can run it with any image you want by the following commad**
+## How does it work
 
-`python3 /examples/ascii_generator.py`
+CPU includes:
 
-Then enter path to image file and width in ascii-symols (150 is the best for most of pictures)
-
-Wait for some time and search for *.asm file in the directory. Filename should be the same as the picture filename.
-
-After that, you can compile and execute taken *.asm file and see the picture in processor video-ram.
-
-Some of such *.asm files are available in /examples/vram/ subdir.
-
----
-
-## For those who dare
-
-### How does it work
-
-Cpu includes:
 1. Stack data structure
 2. Registers
 3. Random Access Memory, RAM
 4. Video Random Access Memory, V-RAM
 
-Stack is just LIFO data structure. In this cpu it stroes data of double type. Stack has no fixed size it can do both: increase and decrease depends on its capacity.
+Stack is just LIFO data structure. In this CPU it stores data of double type.
+Stack has no fixed size, so it can increase and decrease depending on its
+capacity.
 
-Registers is just fast-acess memory blocks, one register can hold just one value, also of double type. Total num of registers is 24.
+Registers are fast-access memory blocks. One register can hold just one value,
+also of double type. Total num of registers is 24.
 
-RAM is as Random Acess Memory, in real CPUs it way much slower than registers, but in this realisation speeds of acess to registers and to the RAM are correlated.
+RAM is Random Access Memory. In real CPUs it is much slower than registers, but
+in this realization speeds of access to registers and to the RAM are correlated.
 
-VRAM is just a part of RAM, which data is interpreted by cpu as ascii-characters. You can set the place where VRAM starts at RAM,how long shoud it be and print out VRAM data to the screen by some of the commands below. 
+VRAM is just a part of RAM, which data is interpreted by CPU as ASCII characters.
+You can set the place where VRAM starts at RAM, how long should it be and print
+out VRAM data to the screen by some of the commands below.
 
---- 
+## List of available commands
 
-### List of available commands
+1. `push value` -- pushes value to stack.
 
-1. `push value` -- pushes value to stack. 
-
-    Available options: 
+    Available options:
 
     1.1 `push reg_name` -- pushes value from register
 
-    1.2 `push [value]` -- pushes value from ram element, which is pointed by value. 
-    
+    1.2 `push [value]` -- pushes value from ram element, which is pointed by value.
+
     1.3 `push [reg_name]` -- same as above, but pointer stores in register.
 
 2. `pop` -- pops value out of stack
 
-    Available options: 
+    Available options:
 
     1.1 `pop reg_name` -- pops value to register
-    
-    1.2 `pop [value]` -- pops value to ram element, which is pointed by value. 
-    
+
+    1.2 `pop [value]` -- pops value to ram element, which is pointed by value.
+
     1.3 `pop [reg_name]` -- same as above, but pointer stores in register.
 
 3. `jmp label_name` -- unconditional jump to label
@@ -131,7 +160,7 @@ VRAM is just a part of RAM, which data is interpreted by cpu as ascii-characters
 
 10. `call func_name` -- calls a function.
 
-11. `ret` -- pops addres from stack and returns from function.
+11. `ret` -- pops address from stack and returns from function.
 
 12. `vrsetx value` -- sets screen width.
 
@@ -145,36 +174,35 @@ VRAM is just a part of RAM, which data is interpreted by cpu as ascii-characters
 
 17. `add` -- adding two values from stack and pushes result back.
 
-18. `sub` -- substracts two values from stack and pushes result back.
+18. `sub` -- subtracts two values from stack and pushes result back.
 
 19. `mul` -- multiplies two values from stack and pushes result back.
 
 20. `div` -- divides two values from stack and pushes result back.
 
-21. `sqrt` -- count square root for value from stack and pushes result back.
+21. `sqrt` -- counts square root for value from stack and pushes result back.
 
-22. `sin` -- count sine root for value from stack and pushes result back.
+22. `sin` -- counts sine for value from stack and pushes result back.
 
-23. `cos` -- count cosine root for value from stack and pushes result back.
+23. `cos` -- counts cosine for value from stack and pushes result back.
 
-24. `rnd` -- floorly rounds value from stack and pushes result back.
+24. `rnd` -- rounds value from stack and pushes result back.
 
 25. `in` -- takes value from the user and pushes it to the stack.
 
-26. `out` -- pops value from the stack and show it to the user.
+26. `out` -- pops value from the stack and shows it to the user.
 
-27. `dump` -- dumps info about cpu.
+27. `dump` -- dumps info about CPU.
 
-28. `dumpstk` -- dumps info about cpu's stack.
+28. `dumpstk` -- dumps info about CPU's stack.
 
-29. `validate` -- validates cpu's stack.
+29. `validate` -- validates CPU's stack.
 
 30. `hlt` -- terminates program.
 
----
+## How to add new command / register / error type
 
-### How to add new command / register / error type
-
-All processor commands, register and error are written on Domain-specific language (DSL). You can easily add new command by writing new command-definition to defines_and_setups/command_defenitions.h. New error-types and registers could be added by the same way. Don't forget to increase (decrease) number of used registers in cpu_setup.
-
-Have a good luck!
+All processor commands, registers and errors are written using a small DSL based
+on definition headers. You can add a new command by writing a new command
+definition to `defines_and_setups/commands_defenitions.h`. New error types and
+registers can be added in the same style.
